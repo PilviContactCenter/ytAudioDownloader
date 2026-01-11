@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Download audio from YouTube videos in high-quality MP3 format">
+    <title>YouTube Audio Downloader</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ========================================
+           CSS RESET & VARIABLES
+           ======================================== */
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #FF0050;
+            --primary-dark: #CC003F;
+            --primary-light: #FF3371;
+            --primary-glow: rgba(255, 0, 80, 0.3);
+
+            --bg-dark: #0A0A0F;
+            --bg-card: rgba(20, 20, 30, 0.8);
+            --bg-glass: rgba(255, 255, 255, 0.05);
+            --bg-input: rgba(255, 255, 255, 0.08);
+
+            --text-primary: #FFFFFF;
+            --text-secondary: #A0A0B0;
+            --text-muted: #606070;
+
+            --success: #00D26A;
+            --error: #FF4757;
+
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --radius-xl: 16px;
+        }
+
+        /* ========================================
+           BASE STYLES
+           ======================================== */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(180deg, #0A0A0F 0%, #1A1A2E 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(circle at 20% 50%, rgba(255, 0, 80, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 107, 53, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ========================================
+           HEADER
+           ======================================== */
+        .header {
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        .header-logo {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 0 20px var(--primary-glow));
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #FF0050 0%, #FF6B35 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        /* ========================================
+           CARD
+           ======================================== */
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius-xl);
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        /* ========================================
+           FORM ELEMENTS
+           ======================================== */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input {
+            flex: 1;
+            padding: 14px 18px;
+            background: var(--bg-input);
+            border: 2px solid transparent;
+            border-radius: var(--radius-lg);
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .input:focus {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .input.error {
+            border-color: var(--error);
+        }
+
+        .input.success {
+            border-color: var(--success);
+        }
+
+        /* Select dropdown */
+        .select {
+            padding: 14px 18px;
+            background: var(--bg-input);
+            border: 2px solid transparent;
+            border-radius: var(--radius-lg);
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: inherit;
+            cursor: pointer;
+            outline: none;
+            min-width: 180px;
+        }
+
+        .select:focus {
+            border-color: var(--primary);
+        }
+
+        .select option {
+            background: #1A1A2E;
+            color: var(--text-primary);
+        }
+
+        /* ========================================
+           BUTTONS
+           ======================================== */
+        .btn {
+            padding: 14px 28px;
+            background: linear-gradient(135deg, #FF0050 0%, #FF6B35 100%);
+            color: white;
+            border: none;
+            border-radius: var(--radius-lg);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(255, 0, 80, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--bg-glass);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        /* ========================================
+           VIDEO PREVIEW
+           ======================================== */
+        .video-preview {
+            display: none;
+            grid-template-columns: 180px 1fr;
+            gap: 20px;
+            padding: 20px;
+            background: var(--bg-glass);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius-lg);
+            margin-bottom: 20px;
+        }
+
+        .video-preview.show {
+            display: grid;
+        }
+
+        .video-thumbnail {
+            width: 180px;
+            height: 101px;
+            border-radius: var(--radius-md);
+            object-fit: cover;
+        }
+
+        .video-details h3 {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .video-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .video-meta span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* ========================================
+           DURATION OPTIONS
+           ======================================== */
+        .duration-options {
+            display: none;
+            margin-bottom: 20px;
+        }
+
+        .duration-options.show {
+            display: block;
+        }
+
+        .duration-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .duration-btn {
+            padding: 12px 16px;
+            background: var(--bg-glass);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .duration-btn:hover {
+            border-color: var(--primary);
+            background: rgba(255, 0, 80, 0.1);
+        }
+
+        .duration-btn.active {
+            border-color: var(--primary);
+            background: rgba(255, 0, 80, 0.2);
+            color: var(--primary-light);
+        }
+
+        /* ========================================
+           PROGRESS
+           ======================================== */
+        .progress-container {
+            display: none;
+            margin: 20px 0;
+        }
+
+        .progress-container.show {
+            display: block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-glass);
+            border-radius: 100px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #FF0050 0%, #FF6B35 100%);
+            border-radius: 100px;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        .progress-text {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* ========================================
+           MESSAGES
+           ======================================== */
+        .message {
+            padding: 15px 20px;
+            border-radius: var(--radius-md);
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .message.show {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .message.error {
+            background: rgba(255, 71, 87, 0.15);
+            border: 1px solid rgba(255, 71, 87, 0.3);
+            color: #FF6B7A;
+        }
+
+        .message.success {
+            background: rgba(0, 210, 106, 0.15);
+            border: 1px solid rgba(0, 210, 106, 0.3);
+            color: #00E676;
+        }
+
+        /* ========================================
+           DOWNLOAD HISTORY
+           ======================================== */
+        .history-section {
+            margin-top: 30px;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .history-header h2 {
+            font-size: 1.3rem;
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: var(--bg-glass);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: var(--radius-md);
+            transition: all 0.3s ease;
+        }
+
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateX(5px);
+        }
+
+        .history-info h4 {
+            font-size: 0.95rem;
+            margin-bottom: 3px;
+        }
+
+        .history-info p {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .history-empty {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 30px;
+        }
+
+        /* ========================================
+           FOOTER
+           ======================================== */
+        .footer {
+            text-align: center;
+            padding: 40px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 40px;
+        }
+
+        .footer p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin: 5px 0;
+        }
+
+        .footer .warning {
+            font-size: 0.8rem;
+            margin-top: 15px;
+        }
+
+        /* ========================================
+           LOADING SPINNER
+           ======================================== */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ========================================
+           RESPONSIVE
+           ======================================== */
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .video-preview {
+                grid-template-columns: 1fr;
+            }
+
+            .video-thumbnail {
+                width: 100%;
+                height: auto;
+                aspect-ratio: 16/9;
+            }
+
+            .input-wrapper {
+                flex-direction: column;
+            }
+
+            .duration-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .history-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-logo">🎵</div>
+            <h1>YouTube Audio Downloader</h1>
+            <p>Download high-quality audio from YouTube videos in MP3 format</p>
+        </header>
+
+        <!-- Main Card -->
+        <div class="card">
+            <!-- URL Input -->
+            <div class="form-group">
+                <label class="form-label">YouTube URL</label>
+                <div class="input-wrapper">
+                    <input type="text" id="urlInput" class="input" placeholder="Paste YouTube URL here...">
+                    <button type="button" class="btn btn-secondary" onclick="pasteUrl()">
+                        📋 Paste
+                    </button>
+                </div>
+            </div>
+
+            <!-- Get Info Button -->
+            <button id="getInfoBtn" class="btn btn-full" onclick="getVideoInfo()">
+                🔍 GET VIDEO INFO
+            </button>
+
+            <!-- Error/Success Messages -->
+            <div id="message" class="message"></div>
+
+            <!-- Video Preview -->
+            <div id="videoPreview" class="video-preview">
+                <img id="thumbnail" class="video-thumbnail" src="" alt="Video thumbnail">
+                <div class="video-details">
+                    <h3 id="videoTitle"></h3>
+                    <div class="video-meta">
+                        <span>📺 <span id="channelName"></span></span>
+                        <span>⏱️ <span id="duration"></span></span>
+                        <span>👁️ <span id="views"></span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Duration Selection -->
+            <div id="durationOptions" class="duration-options">
+                <label class="form-label">Select Audio Duration</label>
+                <div class="duration-grid">
+                    <button class="duration-btn" data-duration="5" onclick="selectDuration(this)">5 min</button>
+                    <button class="duration-btn" data-duration="10" onclick="selectDuration(this)">10 min</button>
+                    <button class="duration-btn" data-duration="15" onclick="selectDuration(this)">15 min</button>
+                    <button class="duration-btn" data-duration="20" onclick="selectDuration(this)">20 min</button>
+                    <button class="duration-btn" data-duration="30" onclick="selectDuration(this)">30 min</button>
+                    <button class="duration-btn active" data-duration="full" onclick="selectDuration(this)">Full
+                        Video</button>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div id="progressContainer" class="progress-container">
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+                </div>
+                <div id="progressText" class="progress-text">Preparing download...</div>
+            </div>
+
+            <!-- Download Button -->
+            <button id="downloadBtn" class="btn btn-full" onclick="downloadAudio()" style="display: none;">
+                ⬇️ DOWNLOAD AUDIO (MP3)
+            </button>
+        </div>
+
+        <!-- Download History -->
+        <div id="historySection" class="history-section card" style="display: none;">
+            <div class="history-header">
+                <h2>📜 Recent Downloads</h2>
+                <button class="btn btn-secondary" onclick="clearHistory()">🗑️ Clear</button>
+            </div>
+            <div id="historyList" class="history-list"></div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Made with ❤️ by YouTube Audio Downloader</p>
+            <p class="warning">⚠️ This application is for personal use only. Please respect copyright laws and YouTube's
+                Terms of Service.</p>
+            <p>© 2026 - All rights reserved</p>
+        </footer>
+    </div>
+
+    <script>
+        // ========================================
+        // STATE
+        // ========================================
+        let currentVideoInfo = null;
+        let selectedDuration = 'full';
+        let isDownloading = false;
+
+        // ========================================
+        // API BASE URL
+        // ========================================
+        const API_URL = '/api';
+
+        // ========================================
+        // UTILITY FUNCTIONS
+        // ========================================
+        function isValidYouTubeUrl(url) {
+            const patterns = [
+                /^(https?:\/\/)?(www\.)?youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})/,
+                /^(https?:\/\/)?(www\.)?youtu\.be\/([a-zA-Z0-9_-]{11})/,
+                /^(https?:\/\/)?(www\.)?youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/
+            ];
+            return patterns.some(pattern => pattern.test(url));
+        }
+
+        function formatNumber(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num;
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diff = now - date;
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+
+            if (minutes < 1) return 'Just now';
+            if (minutes < 60) return `${minutes} min ago`;
+            if (hours < 24) return `${hours} hours ago`;
+            return `${days} days ago`;
+        }
+
+        function showMessage(text, type) {
+            const msg = document.getElementById('message');
+            msg.textContent = (type === 'error' ? '⚠️ ' : '✅ ') + text;
+            msg.className = `message show ${type}`;
+        }
+
+        function hideMessage() {
+            document.getElementById('message').className = 'message';
+        }
+
+        // ========================================
+        // PASTE URL
+        // ========================================
+        async function pasteUrl() {
+            try {
+                const text = await navigator.clipboard.readText();
+                document.getElementById('urlInput').value = text;
+            } catch (err) {
+                showMessage('Unable to paste from clipboard', 'error');
+            }
+        }
+
+        // ========================================
+        // GET VIDEO INFO
+        // ========================================
+        async function getVideoInfo() {
+            const urlInput = document.getElementById('urlInput');
+            const url = urlInput.value.trim();
+
+            if (!url) {
+                showMessage('Please enter a YouTube URL', 'error');
+                urlInput.classList.add('error');
+                return;
+            }
+
+            if (!isValidYouTubeUrl(url)) {
+                showMessage('Please enter a valid YouTube URL', 'error');
+                urlInput.classList.add('error');
+                return;
+            }
+
+            urlInput.classList.remove('error');
+            urlInput.classList.add('success');
+            hideMessage();
+
+            // Show loading state
+            const btn = document.getElementById('getInfoBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Loading...';
+
+            try {
+                const response = await fetch(`${API_URL}/video/info`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Failed to fetch video info');
+                }
+
+                currentVideoInfo = data.data;
+                displayVideoInfo(currentVideoInfo);
+
+            } catch (error) {
+                showMessage(error.message, 'error');
+                document.getElementById('videoPreview').classList.remove('show');
+                document.getElementById('durationOptions').classList.remove('show');
+                document.getElementById('downloadBtn').style.display = 'none';
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '🔍 GET VIDEO INFO';
+            }
+        }
+
+        // ========================================
+        // DISPLAY VIDEO INFO
+        // ========================================
+        function displayVideoInfo(info) {
+            document.getElementById('thumbnail').src = info.thumbnail;
+            document.getElementById('videoTitle').textContent = info.title;
+            document.getElementById('channelName').textContent = info.channel;
+            document.getElementById('duration').textContent = info.durationFormatted;
+            document.getElementById('views').textContent = formatNumber(info.viewCount) + ' views';
+
+            document.getElementById('videoPreview').classList.add('show');
+            document.getElementById('durationOptions').classList.add('show');
+            document.getElementById('downloadBtn').style.display = 'flex';
+
+            // Reset duration selection
+            selectDuration(document.querySelector('.duration-btn[data-duration="full"]'));
+        }
+
+        // ========================================
+        // SELECT DURATION
+        // ========================================
+        function selectDuration(btn) {
+            document.querySelectorAll('.duration-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedDuration = btn.dataset.duration;
+        }
+
+        // ========================================
+        // DOWNLOAD AUDIO
+        // ========================================
+        async function downloadAudio() {
+            if (!currentVideoInfo || isDownloading) return;
+
+            isDownloading = true;
+            const btn = document.getElementById('downloadBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> DOWNLOADING...';
+
+            // Show progress
+            const progressContainer = document.getElementById('progressContainer');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            progressContainer.classList.add('show');
+            progressFill.style.width = '0%';
+            progressText.textContent = 'Starting download...';
+
+            try {
+                // Simulate progress for fetch (since we can't get real-time progress easily)
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    if (progress < 90) {
+                        progress += Math.random() * 10;
+                        progressFill.style.width = Math.min(progress, 90) + '%';
+                        progressText.textContent = `Downloading... ${Math.round(Math.min(progress, 90))}%`;
+                    }
+                }, 500);
+
+                const response = await fetch(`${API_URL}/download`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        url: currentVideoInfo.url,
+                        duration: selectedDuration
+                    })
+                });
+
+                clearInterval(progressInterval);
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Download failed');
+                }
+
+                progressFill.style.width = '100%';
+                progressText.textContent = 'Download complete! Fetching file...';
+
+                // Get the file
+                const fileResponse = await fetch(`${API_URL}/download/${data.data.downloadId}`);
+
+                if (!fileResponse.ok) {
+                    throw new Error('Failed to fetch downloaded file');
+                }
+
+                const blob = await fileResponse.blob();
+
+                // Trigger download
+                const downloadUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = data.data.filename;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(downloadUrl);
+                document.body.removeChild(a);
+
+                // Add to history
+                addToHistory({
+                    title: currentVideoInfo.title,
+                    filename: data.data.filename,
+                    url: currentVideoInfo.url,
+                    duration: selectedDuration,
+                    timestamp: new Date().toISOString()
+                });
+
+                showMessage('Download complete!', 'success');
+
+            } catch (error) {
+                showMessage(error.message, 'error');
+            } finally {
+                isDownloading = false;
+                btn.disabled = false;
+                btn.innerHTML = '⬇️ DOWNLOAD AUDIO (MP3)';
+
+                setTimeout(() => {
+                    progressContainer.classList.remove('show');
+                }, 2000);
+            }
+        }
+
+        // ========================================
+        // HISTORY FUNCTIONS
+        // ========================================
+        function loadHistory() {
+            try {
+                const history = JSON.parse(localStorage.getItem('downloadHistory') || '[]');
+                renderHistory(history);
+            } catch (e) {
+                console.error('Error loading history:', e);
+            }
+        }
+
+        function addToHistory(item) {
+            try {
+                const history = JSON.parse(localStorage.getItem('downloadHistory') || '[]');
+                history.unshift(item);
+                const limited = history.slice(0, 10);
+                localStorage.setItem('downloadHistory', JSON.stringify(limited));
+                renderHistory(limited);
+            } catch (e) {
+                console.error('Error saving history:', e);
+            }
+        }
+
+        function renderHistory(history) {
+            const section = document.getElementById('historySection');
+            const list = document.getElementById('historyList');
+
+            if (history.length === 0) {
+                section.style.display = 'none';
+                return;
+            }
+
+            section.style.display = 'block';
+            list.innerHTML = history.map(item => `
+                <div class="history-item">
+                    <div class="history-info">
+                        <h4>${item.title}</h4>
+                        <p>${item.duration === 'full' ? 'Full video' : item.duration + ' min'} • ${formatDate(item.timestamp)}</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="redownload('${item.url}')">↻ Again</button>
+                </div>
+            `).join('');
+        }
+
+        function redownload(url) {
+            document.getElementById('urlInput').value = url;
+            getVideoInfo();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function clearHistory() {
+            if (confirm('Clear download history?')) {
+                localStorage.removeItem('downloadHistory');
+                renderHistory([]);
+            }
+        }
+
+        // ========================================
+        // INIT
+        // ========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadHistory();
+
+            // Allow Enter key to submit
+            document.getElementById('urlInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') getVideoInfo();
+            });
+        });
+    </script>
+</body>
+
+</html>

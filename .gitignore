@@ -1,0 +1,73 @@
+# ========================================
+# Dependencies
+# ========================================
+node_modules/
+package-lock.json
+
+# ========================================
+# Environment & Config (may contain personal info)
+# ========================================
+.env
+.env.local
+.env.production
+.env.development
+
+# ========================================
+# Downloads (user's personal files)
+# ========================================
+server/downloads/*
+!server/downloads/.gitkeep
+
+# ========================================
+# AI/Assistant metadata
+# ========================================
+.gemini/
+
+# ========================================
+# IDE & Editor settings
+# ========================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+
+# ========================================
+# OS generated files
+# ========================================
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ========================================
+# Logs
+# ========================================
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+logs/
+
+# ========================================
+# Build outputs
+# ========================================
+dist/
+build/
+*.tgz
+
+# ========================================
+# Old React client (no longer used)
+# ========================================
+client/
+
+# ========================================
+# Temporary files
+# ========================================
+*.tmp
+*.temp
+.cache/
